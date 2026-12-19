@@ -2,20 +2,26 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SOURCE="${1:-$HOME/Downloads/youtube-webos4-cobalt-public-clean}"
+SOURCE="${1:-$ROOT/../youtube-webos4-cobalt-adfree}"
+if ! git -C "$SOURCE" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "Usage: $0 /path/to/youtube-webos4-cobalt-adfree" >&2
+  exit 2
+fi
 
 PATCH="$ROOT/patches/rf1705-cobalt23/0001-webos4-acb.patch"
 BASE="$(cat "$ROOT/docs/rf1705-base-commit.txt")"
 COMMIT="$(cat "$ROOT/docs/webos4-patch-commit.txt")"
 
 test -f "$PATCH"
-test -d "$SOURCE/.git"
+test -e "$SOURCE/.git"
 
 echo "=== VERIFY PROVENANCE ==="
 
 test "$(git -C "$SOURCE" rev-parse "$COMMIT^")" = "$BASE"
 
-git -C "$SOURCE" format-patch --stdout -1 "$COMMIT" |
+# Reproduce the original mail footer regardless of the installed Git version.
+# Keep comparing the entire archived patch, including its headers and footer.
+git -C "$SOURCE" format-patch --stdout --signature=2.56.0 -1 "$COMMIT" |
   cmp - "$PATCH"
 
 echo "PASS: Exact upstream ancestry and patch bytes"
